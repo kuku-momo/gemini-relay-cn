@@ -1,0 +1,131 @@
+<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gemini 中转站 · Gemini API 国内直连配置与分组选择</title>
+<meta name="description" content="Gemini 中转站怎么做：base_url 怎么填、OpenAI 兼容 SDK 与 curl 示例、多模态与长上下文调用注意、GI015 与 GI045 分组怎么选、429 与 400 报错排查。">
+<meta name="keywords" content="gemini中转站,gemini api 中转,gemini api 国内直连,gemini中转站怎么用,gemini 2.5 api 代理,反重力 gemini">
+<link rel="canonical" href="https://kuku-momo.github.io/gemini-relay-cn/">
+<link rel="alternate" hreflang="zh-CN" href="https://kuku-momo.github.io/gemini-relay-cn/">
+<link rel="alternate" hreflang="x-default" href="https://kuku-momo.github.io/gemini-relay-cn/">
+<meta property="og:type" content="article"><meta property="og:title" content="Gemini 中转站 · Gemini API 国内直连配置与分组选择">
+<meta property="og:description" content="Gemini 中转站怎么做：base_url 怎么填、OpenAI 兼容 SDK 与 curl 示例、多模态与长上下文调用注意、GI015 与 GI045 分组怎么选、429 与 400 报错排查。"><meta property="og:url" content="https://kuku-momo.github.io/gemini-relay-cn/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%231f6feb'/><text x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='sans-serif'>T</text></svg>">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Gemini 中转站：API 国内直连的配置与分组选择","description":"Gemini 中转站怎么做：base_url 怎么填、OpenAI 兼容 SDK 与 curl 示例、多模态与长上下文调用注意、GI015 与 GI045 分组怎么选、429 与 400 报错排查。","inLanguage":"zh-CN","mainEntityOfPage":"https://kuku-momo.github.io/gemini-relay-cn/","author":{"@type":"Organization","name":"TTapi"},"publisher":{"@context":"https://schema.org","@type":"Organization","name":"TTapi","url":"https://www.tt2066.top","sameAs":["https://ai.tt2066.top","https://t.me/ttpojia"]},"datePublished":"2026-12-12","dateModified":"2026-12-12"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"TTapi","item":"https://kuku-momo.github.io/"},{"@type":"ListItem","position":2,"name":"Gemini 中转站","item":"https://kuku-momo.github.io/gemini-relay-cn/"}]}</script>
+<style>:root{--ink:#15202b;--mut:#5a6b7d;--line:#e2e8f0;--bg:#f7f9fc;--acc:#1f6feb;--acc2:#0b57d0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.78 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:840px;margin:0 auto;padding:0 22px 80px}
+header{background:#fff;border-bottom:1px solid var(--line);margin-bottom:28px}
+header .in{max-width:840px;margin:0 auto;padding:14px 22px;display:flex;gap:18px;align-items:center;font-size:14px}
+header a{color:var(--mut);text-decoration:none}header a:hover{color:var(--acc)}
+header .brand{font-weight:700;color:var(--ink);margin-right:auto}
+h1{font-size:30px;line-height:1.35;margin:26px 0 10px}
+h2{font-size:20px;margin:34px 0 10px;padding-top:16px;border-top:1px solid var(--line)}
+h3{font-size:16.5px;margin:22px 0 6px}
+p,li{color:#2b3a4a}li{margin:5px 0}ul,ol{margin:10px 0 10px 22px}
+.lead{font-size:17px;color:var(--mut);margin-bottom:22px}
+code{background:#eef2f7;border:1px solid #dde5ee;border-radius:5px;padding:1px 6px;font-size:14px}
+pre{background:#0f172a;color:#dbe6f5;padding:14px 16px;border-radius:9px;overflow:auto;font:13.5px/1.65 ui-monospace,Consolas,monospace}
+pre code{background:none;border:0;color:inherit;padding:0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:14.5px;background:#fff}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#eef3f9;font-weight:600}
+.cta{display:block;background:var(--acc);color:#fff;text-decoration:none;text-align:center;padding:13px;border-radius:10px;font-weight:600;margin:26px 0}
+.cta:hover{background:var(--acc2)}
+.note{background:#fff;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:0 8px 8px 0;padding:12px 16px;margin:18px 0;font-size:15px}
+.related{background:#fff;border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:30px 0}
+.related h2{border:0;margin:0 0 8px;padding:0;font-size:16px}
+.related ul{margin:6px 0 0 20px}
+.tags{font-size:13.5px;color:var(--mut);margin-top:26px;line-height:2}
+footer{border-top:1px solid var(--line);margin-top:40px;padding-top:18px;font-size:13.5px;color:var(--mut)}
+a{color:var(--acc)}
+@media(max-width:640px){h1{font-size:24px}h2{font-size:18px}}</style></head><body>
+<header><div class="in"><a class="brand" href="https://kuku-momo.github.io/">TTapi 文档</a>
+<a href="https://ai.tt2066.top" rel="noopener">中转站</a><a href="https://kuku-momo.github.io/pojia-rates/">倍率表</a><a href="https://kuku-momo.github.io/ai-relay/">接入文档</a></div></header>
+<div class="wrap">
+<article>
+<h1>Gemini 中转站：API 国内直连的配置与分组选择</h1>
+
+<p class="lead">Gemini 的域名在境内解析正常、TCP 也能通，但调用经常断在 TLS 握手或鉴权环节，能连上也会因为配额区域被拒。中转站的作用是把这一步搬到境外，你只面对一个 OpenAI 兼容的 base_url。</p>
+
+<h2>为什么不是「直接翻墙调」</h2>
+<p>翻墙能解决连通性，但解决不了三件事：</p>
+<ul>
+<li><strong>配额按区域算</strong>。同一个 Key 在不同出口看到的速率上限不一样，出口一跳水就 429。</li>
+<li><strong>流式链路对丢包极敏感</strong>。长上下文生成到一半断流，前面付的 token 全白花。</li>
+<li><strong>多客户端共享一个代理</strong>。Cursor、Cherry Studio、脚本都要各自的出口配置，改一次全得改。</li>
+</ul>
+<p>中转把这些收拢成一行 base_url，出口由服务端维护，换机器不用重新配。</p>
+
+<h2>base_url 怎么填</h2>
+<p>本站按 OpenAI 协议兼容，<strong>Path 要带 <code>/v1</code></strong>：</p>
+<pre><code>https://ai.tt2066.top/v1</code></pre>
+<div class="note">Anthropic 协议是另一套，那个不带 <code>/v1</code>。两套混用会稳定 404，别抄错。</div>
+
+<h2>curl 验证</h2>
+<p>先用一条最小请求确认 Key 和分组都对，再进客户端：</p>
+<pre><code>curl https://ai.tt2066.top/v1/chat/completions \
+  -H "Authorization: Bearer $KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"gemini-2.5-pro","messages":[{"role":"user","content":"说一句你好"}]}'</code></pre>
+<p>返回 <code>200</code> 且带 <code>choices</code> 就通了。返回 <code>401</code> 是 Key 无效，<code>404</code> 多半是 base_url 少了 <code>/v1</code>。</p>
+
+<h2>Python SDK</h2>
+<pre><code>from openai import OpenAI
+
+client = OpenAI(
+    api_key="你的 Key",
+    base_url="https://ai.tt2066.top/v1",
+)
+
+r = client.chat.completions.create(
+    model="gemini-2.5-flash",
+    messages=[{"role": "user", "content": "你好"}],
+)
+print(r.choices[0].message.content)</code></pre>
+
+<h3>多模态</h3>
+<p>图片走 <code>content</code> 数组里的 <code>image_url</code>，传 base64 data URI 或公网地址都行。注意长图先压到 1MB 以内，超过上游会直接 <code>400</code>，不是中转的问题。</p>
+<h3>长上下文</h3>
+<p>Gemini 的上下文窗口很大，但按量计费下长上下文是实打实的钱。把固定不变的说明放系统消息、把可变内容放末尾，能显著提高缓存命中。</p>
+
+<h2>分组怎么选</h2>
+<table>
+<tr><th>分组</th><th>倍率</th><th>适合</th></tr>
+<tr><td>GI015 Gemini 反重力全模型</td><td>0.31×</td><td>日常开发、批量跑量</td></tr>
+<tr><td>GI045 Gemini Ultra（支持 4）</td><td>0.55×</td><td>高质量长文、需要 Ultra 的场景</td></tr>
+</table>
+<p>两个都是专线，不存在降智改写。跑量走 0.31×，要 Ultra 再上 0.55×。</p>
+
+<h2>常见报错</h2>
+<table>
+<tr><th>状态码</th><th>含义</th><th>处理</th></tr>
+<tr><td>400</td><td>请求体格式不对、图片过大、模型名错</td><td>对照上面的 curl 检查字段</td></tr>
+<tr><td>401</td><td>Key 无效或已删</td><td>重新建 Key</td></tr>
+<tr><td>404</td><td>base_url 少了 <code>/v1</code></td><td>补上</td></tr>
+<tr><td>429</td><td>并发超限</td><td>退避重试，或换分组</td></tr>
+<tr><td>503</td><td>该模型暂无健康上游</td><td>响应头给了 <code>Retry-After</code>，按它等</td></tr>
+</table>
+
+<h2>FAQ</h2>
+<h3>Gemini 的 Key 能直接在官方和这里通用吗</h3>
+<p>不能。这里的 Key 是中转站签发的，官方 Key 贴进来会 401。</p>
+<h3>会不会被改写提示词</h3>
+<p>不会。提示词原样透传上游，不过审、不改写、不塞回官方口径。</p>
+<h3>能用在 Cursor 里吗</h3>
+<p>可以，但 Cursor 只认 OpenAI 兼容端点，base_url 要带 <code>/v1</code>，模型名填分组里有的。</p>
+
+<p><a class="cta" href="https://ai.tt2066.top" rel="noopener">打开中转站 · 注册即开通</a></p>
+<div class="tags">#gemini中转站 #gemini api 中转 #gemini api 国内直连 #gemini中转站怎么用 #gemini 2.5 api 代理 #反重力 gemini</div>
+</article>
+<div class="related"><h2>相关页面</h2><ul>
+<li><a href="https://kuku-momo.github.io/ai-relay/">API 中转站接入文档（base_url / Key / 错误码）</a></li>
+<li><a href="https://kuku-momo.github.io/pojia-rates/">分组倍率总表（43 组）</a></li>
+<li><a href="https://kuku-momo.github.io/ttapi/">破甲中转站总览</a></li>
+<li><a href="https://kuku-momo.github.io/pojia-cloud/">过云中转站与过云审</a></li>
+<li><a href="https://kuku-momo.github.io/api-relay-benchmark/">中转站测速脚本</a></li>
+</ul></div>
+<footer>
+<p>官网 <a href="https://www.tt2066.top" rel="noopener">tt2066.top</a> · 模型站 <a href="https://ai.tt2066.top" rel="noopener">ai.tt2066.top</a> · 更新于 2026-12-12</p>
+<p>TG 通知 <a href="https://t.me/jisou52" rel="noopener">@jisou52</a> · 群组 <a href="https://t.me/ttpojia" rel="noopener">@ttpojia</a></p>
+</footer></div></body></html>
